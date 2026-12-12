@@ -198,7 +198,7 @@ class AccelerationDomain:
     if TYPE_CHECKING:
         # Preserve the decorated object's own type for type checkers.
         @overload
-        def acceleration_candidate(self, func: _F, /) -> _F: ...
+        def acceleration_candidate(self, func: _F, /, *, name: str | None = None) -> _F: ...
         @overload
         def acceleration_candidate(
             self, func: str, /, *, name: None = None

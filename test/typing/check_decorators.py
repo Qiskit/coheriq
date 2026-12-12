@@ -12,7 +12,8 @@
 
 """Type-checker assertions for the decorators' declared signatures.
 
-Checked by ``mypy``, never run by ``pytest``; see ``README.md`` in this directory.
+Checked by ``mypy`` and ``pyright``, never run by ``pytest``; see ``README.md`` in
+this directory.
 """
 
 from __future__ import annotations
@@ -56,6 +57,15 @@ def shift(xs: list[float], k: float) -> list[float]:
 _shift_sig: Callable[[list[float], float], list[float]] = shift
 
 
+# Called directly with an explicit name, as for an object with no __name__.
+def _offset(xs: list[float], k: float) -> list[float]:
+    return xs
+
+
+offset = _domain.acceleration_candidate(_offset, name="offset")
+_offset_sig: Callable[[list[float], float], list[float]] = offset
+
+
 # A marked class keeps its type, by way of the isclass() bypass in the decorator.
 @_domain.acceleration_candidate
 class Container:
@@ -69,7 +79,7 @@ _container_sig: Callable[[int], Container] = Container
 # --- the signature is really checked, not merely present ----------------------
 #
 # Each of these is the error py.typed exists to surface.  They are spelled as
-# ignores so that mypy's warn_unused_ignores reports them if they stop failing.
+# ignores so that both checkers report any of them that stops failing.
 
 _bad_arg = normalize("not a list")  # type: ignore[arg-type]
 _bad_return: int = normalize([1.0])  # type: ignore[assignment]
@@ -78,14 +88,8 @@ _bad_arity = normalize([1.0], 2.0)  # type: ignore[call-arg]
 
 # --- the name forms are mutually exclusive ------------------------------------
 #
-# Passing a name both positionally and as a keyword is rejected.  At runtime
-# the positional string is taken as the object to decorate, so the string
-# itself is marked as the candidate while the keyword is the name registered;
-# override raises TypeError instead.
-#
-# Written as a decorator application rather than a bare call: a bare call
-# matches the first overload with _F left unsolved and so is accepted, and only
-# applying the result forces mypy to choose a factory overload.
+# Passing a name both positionally and as a keyword is rejected, matching the
+# TypeError both decorators raise at runtime.
 @_domain.acceleration_candidate("positional", name="keyword")  # type: ignore[call-overload]
 def _both(xs: list[float]) -> list[float]:
     return xs
@@ -134,6 +138,14 @@ def shift_override(xs: list[float], k: float) -> list[float]:
 
 
 _shift_override_sig: Callable[[list[float], float], list[float]] = shift_override
+
+
+def _offset_override(xs: list[float], k: float) -> list[float]:
+    return xs
+
+
+offset_override = _engine.override(_offset_override, name="offset")
+_offset_override_sig: Callable[[list[float], float], list[float]] = offset_override
 
 
 _override_bad_arg = normalize_override("not a list")  # type: ignore[arg-type]

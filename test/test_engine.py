@@ -97,11 +97,11 @@ class TestDomainConstruction:
 
     def test_none_name(self):
         with pytest.raises(CoheriqDomainError):
-            AccelerationDomain(None)  # pyright: ignore[reportArgumentType]  # wrong type on purpose
+            AccelerationDomain(None)  # type: ignore[arg-type]  # wrong type on purpose
 
     def test_nonstring_name(self):
         with pytest.raises(CoheriqDomainError):
-            AccelerationDomain(1)  # pyright: ignore[reportArgumentType]  # wrong type on purpose
+            AccelerationDomain(1)  # type: ignore[arg-type]  # wrong type on purpose
 
     def test_no_argument_form(self):
         # @candidate() is redundant with @candidate but accepted; the lookup
@@ -124,10 +124,7 @@ class TestDomainConstruction:
         # on the first call.
         domain = AccelerationDomain("foo")
         with pytest.raises(TypeError, match="Expecting a callable"):
-            domain.acceleration_candidate(  # pyright: ignore[reportCallIssue]
-                "positional",
-                name="keyword",  # pyright: ignore[reportArgumentType]
-            )
+            domain.acceleration_candidate("positional", name="keyword")  # type: ignore[call-overload]
 
     def test_factory_reuse_keeps_names_distinct(self):
         # One decorator factory, no explicit name, applied to two functions.
@@ -156,7 +153,7 @@ class TestDomainConstruction:
     def test_nonstring_candidate_name_reports_its_type(self):
         domain = AccelerationDomain("foo")
         with pytest.raises(CoheriqDomainError, match="got int instead"):
-            domain.acceleration_candidate(name=123)(f)
+            domain.acceleration_candidate(name=123)(f)  # type: ignore[call-overload]  # wrong type on purpose
 
     @pytest.mark.parametrize(
         "obj",
@@ -225,11 +222,11 @@ class TestEngineConstruction:
 
     def test_none_name(self, domain_name):
         with pytest.raises(CoheriqEngineError):
-            AccelerationEngine(domain_name, None)  # pyright: ignore[reportArgumentType]  # wrong type on purpose
+            AccelerationEngine(domain_name, None)  # type: ignore[arg-type]  # wrong type on purpose
 
     def test_nonstring_name(self, domain_name):
         with pytest.raises(CoheriqEngineError):
-            AccelerationEngine(domain_name, 1)  # pyright: ignore[reportArgumentType]  # wrong type on purpose
+            AccelerationEngine(domain_name, 1)  # type: ignore[arg-type]  # wrong type on purpose
 
     def test_double_materialize(self, domain_name):
         engine = AccelerationEngine(domain_name, "bar")
@@ -293,10 +290,7 @@ class TestEngineEnablement:
         domain.materialize()
         engine = AccelerationEngine("foo", "bar")
         with pytest.raises(TypeError, match="Expecting a callable"):
-            engine.override(  # pyright: ignore[reportCallIssue]
-                "positional",
-                name="keyword",  # pyright: ignore[reportArgumentType]
-            )
+            engine.override("positional", name="keyword")  # type: ignore[call-overload]
 
     def test_override_no_argument_form(self):
         # @override() is redundant with @override but accepted, matching
@@ -318,12 +312,10 @@ class TestEngineEnablement:
         # through to the unoverridden reference implementation.
         domain = AccelerationDomain("foo")
 
-        # Redefined below as the engine's overrides, deliberately: the point is
-        # that two same-named functions register under distinct lookup names.
-        def alpha():  # pyright: ignore[reportRedeclaration]
+        def alpha():
             return "A"
 
-        def beta():  # pyright: ignore[reportRedeclaration]
+        def beta():
             return "B"
 
         wrapped_alpha = domain.acceleration_candidate(alpha)
@@ -333,14 +325,19 @@ class TestEngineEnablement:
         engine = AccelerationEngine("foo", "bar")
         decorate = engine.override()
 
-        def alpha():
-            return "A2"
+        # The overrides must share the candidates' __name__s, so they are
+        # defined in a scope of their own rather than redefining the above.
+        def make_overrides():
+            def alpha():
+                return "A2"
 
-        def beta():
-            return "B2"
+            def beta():
+                return "B2"
 
-        decorate(alpha)
-        decorate(beta)
+            return alpha, beta
+
+        for override in make_overrides():
+            decorate(override)
         engine.materialize()
         enable_engine(domain, "bar")
 
@@ -363,7 +360,7 @@ class TestEngineEnablement:
         domain.materialize()
         engine = AccelerationEngine("foo", "bar")
         with pytest.raises(CoheriqEngineError, match="got int instead"):
-            engine.override(name=123)(g)
+            engine.override(name=123)(g)  # type: ignore[call-overload]  # wrong type on purpose
 
     @pytest.mark.parametrize(
         "obj",
@@ -930,7 +927,7 @@ class TestDomainAsModule:
         with pytest.raises(
             CoheriqEngineError, match="must be an AccelerationDomain, a module, or the name of"
         ):
-            AccelerationEngine(42, "fast")  # pyright: ignore[reportArgumentType]  # wrong type on purpose
+            AccelerationEngine(42, "fast")  # type: ignore[arg-type]  # wrong type on purpose
 
 
 class TestDomainNotFoundMessage:
