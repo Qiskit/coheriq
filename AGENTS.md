@@ -35,7 +35,7 @@ tox -e coverage
 tox -e py-spawn
 tox -e coverage-spawn
 
-# Lint (ruff format check, ruff check, mypy, pylint, copyright check)
+# Lint (ruff format check, ruff check, mypy, pyright, pylint, copyright check)
 tox -e lint
 
 # Auto-fix style issues
@@ -52,6 +52,18 @@ The `py`, `coverage`, and `doctest` tox environments run pytest with `--forked`,
 Neither spawn env is in `envlist`, so a bare `tox` does not run them. `--forked` remains the default on POSIX because it is roughly an order of magnitude faster. The Windows CI job's `toxenv` lists which envs run there.
 
 `doctest` still needs `--forked` and so remains Linux/macOS only.
+
+### Typing assertions live in `test/typing/`
+
+`src/coheriq/py.typed` promises downstream type checkers that `acceleration_candidate` and `override` preserve the signature of what they decorate. That promise lives entirely in `TYPE_CHECKING`-only `@overload` blocks, so no runtime test can observe it -- only a type checker can.
+
+`test/typing/check_decorators.py` holds those assertions. `tox -e lint` type-checks them; the directory is named in `addopts` as `--ignore`, so pytest never collects it. Two instruments appear there, and the difference matters: annotated assignment (`f: Callable[[int], str] = ...`) checks structurally and is what tests signature preservation, while `assert_type` compares *nominally* and cannot be used against a `Callable[...]` literal, because mypy reports a decorated function as `def (xs: list[float]) -> list[float]` rather than the equivalent `Callable`.
+
+Two type checkers run in `tox -e lint`: mypy and pyright. Pyright is there because `py.typed` is a promise to every checker, and pyright is what most downstream users' editors run. Both cover `src/` and the test suite. `[tool.mypy]` sets `check_untyped_defs`, without which mypy would skip the body of every unannotated test. `[tool.pyright]` pins `pythonVersion` to match `[tool.mypy]`, so the two answer the same question and a local run matches CI.
+
+Negative assertions, and tests that pass a wrong type on purpose, are spelled as `# type: ignore[code]`. Both checkers read that comment: mypy honors the code, and pyright treats it as a blanket suppression. Each is configured to report an ignore that is no longer needed (`warn_unused_ignores` for mypy, `reportUnnecessaryTypeIgnoreComment` for pyright). So if a construct that should fail stops failing under either checker, lint fails. Prefer this to `# pyright: ignore`, which mypy does not read.
+
+Both checkers skip `test/coverage_startup/` and `test/spawn_isolation/`, named in `exclude` in each tool's config. The first is a vendored copy of pytest-forked, kept comparable to upstream rather than annotated; the second is our own pytest plugin, which type-checks no more cleanly against pytest's internals. Neither is part of the typed surface.
 
 ### The example engine (`example/engine`) is a compiled C++/nanobind package
 
