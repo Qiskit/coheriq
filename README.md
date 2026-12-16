@@ -20,7 +20,7 @@ Coheriq grew out of work at the intersection of quantum computing and high-perfo
 
 ## The mental model: three parties
 
-**1. The library (the "domain")** marks what *could* be accelerated and provides the default implementation:
+**1. The library (the "domain")** marks what *could* be accelerated and provides the reference implementation:
 
 ```python
 from coheriq import AccelerationDomain
