@@ -163,7 +163,7 @@ class AccelerationDomain:
         self._env_prefix = env_prefix
 
     def _ensure_realized_impl(self) -> None:
-        """Set self._impl with the default implementation if not already set."""
+        """Set self._impl with the reference implementation if not already set."""
         # Double-checked locking pattern
         if self._impl is not None:
             return
@@ -176,12 +176,12 @@ class AccelerationDomain:
                 )
 
             # Activate an engine if provided in an environment variable.
-            # Otherwise, use default implementation.
+            # Otherwise, use reference implementation.
             engine_name = (
                 os.environ.get(f"{self._env_prefix}_ENGINE", "") if self._env_prefix else ""
             )
             if not engine_name:
-                # Activate default implementation and return
+                # Activate reference implementation and return
                 self._state = _DomainState.CALLED_WITHOUT_ENGINE
                 self._impl = self._base
                 return

@@ -87,7 +87,7 @@ def _resolve_domain(domain: str | AccelerationDomain | ModuleType, /) -> Acceler
 def enable_engine(
     domain: str | AccelerationDomain | ModuleType, engine: str | AccelerationEngine, /
 ) -> None:
-    """Activate ``engine`` for ``domain`` so its overrides take priority over the defaults.
+    """Activate ``engine`` for ``domain`` so its overrides take priority over the reference implementation.
 
     ``domain`` may be the module the domain is named after, an
     :class:`.AccelerationDomain`, or the name of one; ``engine`` may be an
