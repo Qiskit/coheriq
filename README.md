@@ -65,6 +65,13 @@ mylib.normalize([1.0, 2.0, 3.0])   # now runs on JAX, via the engine
 
 Engines are ordinary Python classes under the hood, so independently developed engines can be combined through diamond inheritance into a hybrid that delivers all of their accelerations at once.
 
+## Adoption
+
+Two Qiskit libraries use Coheriq today. One ships its engine as a separate package; the other bundles it with the library itself.
+
+- [qiskit-paulice](https://github.com/Qiskit/qiskit-paulice) adds error-detecting checks to quantum circuits. Its [`rocm`](https://github.com/Qiskit/qiskit-paulice/tree/main/engines/rocm) engine runs the step that decides which checks to add on an AMD GPU. It lives in the same repository, but is built as a separate Python package.
+- [qiskit-sqd](https://github.com/Qiskit/qiskit-sqd) ships its `sqd-hpc` engine inside the library's own package. The engine swaps in a more efficient configuration-recovery routine from [qiskit-sqd-hpc](https://github.com/Qiskit/qiskit-sqd-hpc).
+
 ## Installation
 
 ```bash
